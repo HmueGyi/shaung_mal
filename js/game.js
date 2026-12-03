@@ -1430,55 +1430,37 @@
         }
     }
 
+
     function drawTrain(e) {
-        var s = scaleAt(e.z),
-            gy = groundYAt(e.z);
         var z2 = Math.min(e.z + e.len, VIEW);
         var s2 = scaleAt(z2),
             gy2 = groundYAt(z2);
         var halfWLane = 1.72 * 1.06; /* train half-width in lane units (~1.82) */
-        var gapHalfLane = 0.52; /* half width of the safe lane in lane units */
+        var gapHalfLane = 0.52; /* safe lane half-width in lane units */
         var gapLLane = e.safeLane - gapHalfLane,
             gapRLane = e.safeLane + gapHalfLane;
-        var hgt = 2.7 * PXM * s;
+        /* front face dissolves as it reaches the camera; roof stays */
+        var frontAlpha = clamp((e.z - 0.06) / 0.55, 0, 1);
+        var showFace = frontAlpha > 0.01;
+        var zFace = Math.max(e.z, 0.12); /* roof never goes behind the camera plane */
+        var sFace = scaleAt(zFace),
+            gyFace = groundYAt(zFace);
+        var hgtFace = 2.7 * PXM * sFace;
         var hgt2 = 2.7 * PXM * s2;
-        /* screen-space edges (near face -> rear end) */
-        var xL = xAt(-halfWLane, e.z),
-            xR = xAt(halfWLane, e.z);
-        var xGLI = xAt(gapLLane, e.z),
-            xGIR = xAt(gapRLane, e.z);
+        var xL = xAt(-halfWLane, zFace),
+            xR = xAt(halfWLane, zFace);
+        var xGLI = xAt(gapLLane, zFace),
+            xGIR = xAt(gapRLane, zFace);
         var xL2 = xAt(-halfWLane, z2),
             xR2 = xAt(halfWLane, z2);
         var xGLI2 = xAt(gapLLane, z2),
             xGIR2 = xAt(gapRLane, z2);
-        /* two solid body segments flanking the safe-lane passage */
         var segs = [
             [xL, xGLI, xL2, xGLI2],
             [xGIR, xR, xGIR2, xR2]
         ];
-        /* shadow under the body segments (not across the passage) */
-        for (var i = 0; i < 2; i++) {
-            var sx0 = segs[i][0],
-                sx1 = segs[i][1];
-            if (sx1 - sx0 < 8) continue;
-            drawShadow((sx0 + sx1) / 2, gy + 3, (sx1 - sx0) / 2 * 1.06, 0.36);
-        }
-        /* lit path on the ground leading through the passage */
-        if (e.z > 0.05) {
-            var gyRoot = groundYAt(0.05);
-            var gX0a = xAt(gapLLane, 0.05),
-                gX0b = xAt(gapRLane, 0.05);
-            ctx.fillStyle = "rgba(46,255,150,0.10)";
-            ctx.beginPath();
-            ctx.moveTo(xGLI, gy);
-            ctx.lineTo(xGIR, gy);
-            ctx.lineTo(gX0b, gyRoot);
-            ctx.lineTo(gX0a, gyRoot);
-            ctx.closePath();
-            ctx.fill();
-        }
         /* roof — two trapezoids, OPEN over the safe lane */
-        var roofGrad = ctx.createLinearGradient(0, gy2 - hgt2, 0, gy - hgt);
+        var roofGrad = ctx.createLinearGradient(0, gy2 - hgt2, 0, gyFace - hgtFace);
         roofGrad.addColorStop(0, "#1b1330");
         roofGrad.addColorStop(1, "#372451");
         ctx.fillStyle = roofGrad;
@@ -1489,58 +1471,87 @@
                 rbx1 = segs[r][3];
             if (rx1 - rx0 < 4) continue;
             ctx.beginPath();
-            ctx.moveTo(rx0, gy - hgt);
-            ctx.lineTo(rx1, gy - hgt);
+            ctx.moveTo(rx0, gyFace - hgtFace);
+            ctx.lineTo(rx1, gyFace - hgtFace);
             ctx.lineTo(rbx1, gy2 - hgt2);
             ctx.lineTo(rbx0, gy2 - hgt2);
             ctx.closePath();
             ctx.fill();
+            /* rim light on the roof's front edge */
+            ctx.strokeStyle = "rgba(150,130,220,0.30)";
+            ctx.lineWidth = Math.max(1, 2 * sFace);
+            ctx.beginPath();
+            ctx.moveTo(rx0, gyFace - hgtFace);
+            ctx.lineTo(rx1, gyFace - hgtFace);
+            ctx.stroke();
         }
-        /* front face — two solid segments */
+        if (!showFace) return;
+        ctx.save();
+        ctx.globalAlpha = frontAlpha;
+        /* shadow under the body segments (not across the passage) */
+        for (var i = 0; i < 2; i++) {
+            var sx0 = segs[i][0],
+                sx1 = segs[i][1];
+            if (sx1 - sx0 < 8) continue;
+            drawShadow((sx0 + sx1) / 2, gyFace + 3, (sx1 - sx0) / 2 * 1.06, 0.36);
+        }
+        /* lit path on the ground leading through the passage */
+        var gyRoot = groundYAt(0.05);
+        var gX0a = xAt(gapLLane, 0.05),
+            gX0b = xAt(gapRLane, 0.05);
+        ctx.fillStyle = "rgba(46,255,150,0.10)";
+        ctx.beginPath();
+        ctx.moveTo(xGLI, gyFace);
+        ctx.lineTo(xGIR, gyFace);
+        ctx.lineTo(gX0b, gyRoot);
+        ctx.lineTo(gX0a, gyRoot);
+        ctx.closePath();
+        ctx.fill();
+        /* face segments */
         for (var j = 0; j < 2; j++) {
             var fx0 = segs[j][0],
                 fx1 = segs[j][1];
             if (fx1 - fx0 < 4) continue;
             var fw = fx1 - fx0;
-            var bodyG = ctx.createLinearGradient(0, gy - hgt, 0, gy);
+            var bodyG = ctx.createLinearGradient(0, gyFace - hgtFace, 0, gyFace);
             bodyG.addColorStop(0, "#4a3664");
             bodyG.addColorStop(1, "#1e1530");
             ctx.fillStyle = bodyG;
             ctx.beginPath();
-            rr(fx0, gy - hgt, fw, hgt, 6 * s);
+            rr(fx0, gyFace - hgtFace, fw, hgtFace, 6 * sFace);
             ctx.fill();
             ctx.strokeStyle = "rgba(10,6,20,0.6)";
-            ctx.lineWidth = Math.max(1, 2 * s);
+            ctx.lineWidth = Math.max(1, 2 * sFace);
             ctx.beginPath();
-            rr(fx0, gy - hgt, fw, hgt, 6 * s);
+            rr(fx0, gyFace - hgtFace, fw, hgtFace, 6 * sFace);
             ctx.stroke();
-            /* window band (inside the segment only) */
-            var inset = Math.min(fw * 0.12, 26 * s);
+            /* window band */
+            var inset = Math.min(fw * 0.12, 26 * sFace);
             if (fw - 2 * inset > 6) {
-                var bandY = gy - hgt * 0.82,
-                    bandH = hgt * 0.30;
+                var bandY = gyFace - hgtFace * 0.82,
+                    bandH = hgtFace * 0.30;
                 var winG = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
                 winG.addColorStop(0, "#c9f7ff");
                 winG.addColorStop(1, "#2ea8c8");
                 ctx.fillStyle = winG;
                 ctx.beginPath();
-                rr(fx0 + inset, bandY, fw - 2 * inset, bandH, 4 * s);
+                rr(fx0 + inset, bandY, fw - 2 * inset, bandH, 4 * sFace);
                 ctx.fill();
-                var nDiv = Math.max(1, Math.round((fw - 2 * inset) / (laneGap * 0.42 * s)));
+                var nDiv = Math.max(1, Math.round((fw - 2 * inset) / (laneGap * 0.42 * sFace)));
                 ctx.fillStyle = "#221738";
                 for (var d = 1; d < nDiv; d++) {
                     var dxx = fx0 + inset + (fw - 2 * inset) * d / nDiv;
-                    ctx.fillRect(dxx - 1.5 * s, bandY, 3 * s, bandH);
+                    ctx.fillRect(dxx - 1.5 * sFace, bandY, 3 * sFace, bandH);
                 }
             }
-            /* hazard stripe along the bottom edge of the segment */
-            var sh = hgt * 0.12,
-                sy2 = gy - sh;
+            /* hazard stripe along the bottom edge */
+            var sh = hgtFace * 0.12,
+                sy2 = gyFace - sh;
             ctx.save();
             ctx.beginPath();
             ctx.rect(fx0, sy2, fw, sh);
             ctx.clip();
-            var stripeW = Math.max(6, laneGap * 0.18 * s);
+            var stripeW = Math.max(6, laneGap * 0.18 * sFace);
             var kIdx = 0;
             for (var kx = fx0 - stripeW * 2; kx < fx1 + stripeW; kx += stripeW * 2) {
                 ctx.fillStyle = (kIdx % 2) ? "#ffd23d" : "#151024";
@@ -1561,18 +1572,18 @@
                 ctx.shadowBlur = 14;
                 ctx.fillStyle = "#ffe9a8";
                 ctx.beginPath();
-                ctx.arc((fx0 + fx1) / 2, gy - hgt * 0.235, Math.max(2, hgt * 0.045), 0, TAU);
+                ctx.arc((fx0 + fx1) / 2, gyFace - hgtFace * 0.235, Math.max(2, hgtFace * 0.045), 0, TAU);
                 ctx.fill();
                 ctx.restore();
             }
         }
-        /* safe lane passage — holographic marker anchored to THIS train, inside the open gap */
+        /* passage hologram — inside the gap, at the train's z */
         var gL = xGLI,
             gR = xGIR,
             gapW = gR - gL;
         if (gapW > 4) {
-            var holoTop = gy - hgt * 0.92,
-                holoBot = gy;
+            var holoTop = gyFace - Math.min(hgtFace * 0.92, 240),
+                holoBot = gyFace;
             var alpha = 0.55 + 0.3 * Math.sin(S.time * 6);
             var hg = ctx.createLinearGradient(0, holoTop, 0, holoBot);
             hg.addColorStop(0, "rgba(46,255,150,0.05)");
@@ -1581,13 +1592,12 @@
             ctx.fillStyle = hg;
             ctx.fillRect(gL, holoTop, gapW, holoBot - holoTop);
             ctx.strokeStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
-            ctx.lineWidth = Math.max(1.5, 2.5 * s);
+            ctx.lineWidth = Math.max(1.5, 2.5 * sFace);
             ctx.strokeRect(gL, holoTop, gapW, holoBot - holoTop);
             ctx.fillStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
-            var nChev = 3;
-            var cw = gapW * 0.28,
-                chH = Math.max(4, hgt * 0.075);
-            for (var m = 0; m < nChev; m++) {
+            var cw = Math.min(gapW * 0.28, 44),
+                chH = Math.min(Math.max(4, hgtFace * 0.075), 22);
+            for (var m = 0; m < 3; m++) {
                 var cy = holoTop + (holoBot - holoTop) * (0.20 + m * 0.27);
                 ctx.beginPath();
                 ctx.moveTo(gL + gapW / 2 - cw, cy);
@@ -1597,8 +1607,8 @@
                 ctx.fill();
             }
         }
+        ctx.restore();
     }
-
 
     function drawEntity(e) {
         switch (e.type) {
