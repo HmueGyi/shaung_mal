@@ -21,9 +21,9 @@
     function pick(a) {
         return a[Math.floor(Math.random() * a.length)];
     }
+
     var CAM = 12,
         VIEW = 95;
-
     var canvas = document.getElementById("game");
     var ctx = canvas.getContext("2d");
     var hudEl = document.getElementById("hud");
@@ -49,7 +49,7 @@
     var coinChipEl = document.getElementById("coinBox");
     var muteBtns = document.querySelectorAll(".muteBtn");
 
-    /* ================= AUDIO ================= */
+    /* ==================== AUDIO ==================== */
     var AudioSys = {
         ctx: null,
         master: null,
@@ -251,7 +251,7 @@
         }
     };
 
-    /* ================= STATE ================= */
+    /* ==================== STATE ==================== */
     var S = {
         mode: "menu",
         dist: 0,
@@ -322,7 +322,7 @@
         P.alive = true;
     }
 
-    /* ================= LAYOUT ================= */
+    /* ==================== LAYOUT ==================== */
     var W = 0,
         H = 0,
         DPR = 1,
@@ -352,7 +352,7 @@
         s: rand(0.75, 1.6),
         sp: rand(0.004, 0.011)
     });
-    /* FIX #1: negative-z perspective so passed obstacles sweep past */
+    /* negative-z perspective so passed obstacles sweep past */
     var scaleAt = function(z) {
         return CAM / (CAM + Math.max(z, -2.2));
     };
@@ -383,7 +383,7 @@
         var x = 0;
         while (x < cityTotal) {
             var w = rand(60, 140),
-                h = rand(0.10, 0.24) * H;
+                h = rand(0.09, 0.18) * H; /* shorter skyline so the sun reads clearly */
             farB.push({
                 x: x,
                 w: w,
@@ -397,7 +397,7 @@
         x = -60;
         while (x < cityTotal) {
             var w2 = rand(70, 150),
-                h2 = rand(0.16, 0.34) * H;
+                h2 = rand(0.12, 0.24) * H;
             midB.push({
                 x: x,
                 w: w2,
@@ -422,12 +422,13 @@
         g.addColorStop(1, "#a33b63");
         c.fillStyle = g;
         c.fillRect(0, 0, W, horizonY + 4);
+        /* centered synthwave sun with a warm halo — heading is straight at the sun */
         var sunX = cx,
-            sunY = horizonY - H * 0.045,
-            r = H * 0.155;
-        var rg = c.createRadialGradient(sunX, sunY, r * 0.2, sunX, sunY, r * 2.6);
-        rg.addColorStop(0, "rgba(255,170,90,0.5)");
-        rg.addColorStop(0.4, "rgba(255,110,120,0.2)");
+            sunY = horizonY - H * 0.05,
+            r = H * 0.17;
+        var rg = c.createRadialGradient(sunX, sunY, r * 0.15, sunX, sunY, r * 2.4);
+        rg.addColorStop(0, "rgba(255,170,90,0.55)");
+        rg.addColorStop(0.45, "rgba(255,110,120,0.25)");
         rg.addColorStop(1, "rgba(255,90,140,0)");
         c.fillStyle = rg;
         c.fillRect(0, 0, W, horizonY + 4);
@@ -444,12 +445,12 @@
         c.arc(sunX, sunY, r, 0, TAU);
         c.clip();
         c.fillStyle = "rgba(23,6,38,0.92)";
-        var sy = sunY + r * 0.12,
+        var sy = sunY + r * 0.10,
             th = Math.max(2, r * 0.055);
         while (sy < sunY + r) {
             c.fillRect(sunX - r, sy, r * 2, th);
-            sy += th * 3.5;
-            th *= 1.55;
+            sy += th * 3.4;
+            th *= 1.5;
         }
         c.restore();
         c.fillStyle = "rgba(255,140,90,0.55)";
@@ -473,7 +474,7 @@
         DPR = Math.min(window.devicePixelRatio || 1, 2);
         W = window.innerWidth;
         H = window.innerHeight;
-        cx = W / 2;
+        cx = W / 2; /* locked center: the heading never drifts sideways */
         canvas.width = Math.round(W * DPR);
         canvas.height = Math.round(H * DPR);
         canvas.style.width = W + "px";
@@ -499,7 +500,7 @@
         ctx.closePath();
     }
 
-    /* ================= SPRITES & PARTICLES ================= */
+    /* ==================== SPRITES & PARTICLES ==================== */
     var SPR = {};
 
     function makeSprites() {
@@ -639,7 +640,7 @@
         }
     }
 
-    /* ================= SPAWNING ================= */
+    /* ==================== SPAWNING ==================== */
     function nextGapMeters() {
         var d = clamp(S.dist / 1600, 0, 1);
         return rand(26, 40) - d * 14 + rand(0, 6);
@@ -721,7 +722,7 @@
             smokeT: 0
         });
     }
-    /* FIX #5: shorter gaps so they're clearable */
+
     function spawnGap() {
         var len = Math.min(S.speed * 0.24 + 1.0, 8.5);
         S.entities.push({
@@ -770,7 +771,7 @@
         coinPulse();
     }
 
-    /* ================= INPUT ================= */
+    /* ==================== INPUT ==================== */
     var Input = {
         left: function() {
             if (P.lane > -1) {
@@ -803,7 +804,7 @@
         }
     };
 
-    /* ================= CRASH / FLOW ================= */
+    /* ==================== CRASH / FLOW ==================== */
     function hitObstacle(obs) {
         if (S.shield) {
             S.shield = false;
@@ -853,7 +854,7 @@
         AudioSys.jingle();
     }
 
-    /* ================= UPDATE ================= */
+    /* ==================== UPDATE ==================== */
     function step(dt) {
         S.time += dt;
         for (var ci = 0; ci < clouds.length; ci++) {
@@ -867,9 +868,7 @@
             updateParticles(dt);
             return;
         }
-        if (S.mode === "paused" || S.mode === "gameover") {
-            return;
-        }
+        if (S.mode === "paused" || S.mode === "gameover") return;
         if (S.mode === "crashing") {
             S.crashT += dt;
             S.shake = Math.max(0, 24 * (1 - S.crashT * 1.1));
@@ -909,7 +908,7 @@
             }
         }
         P.x += (P.lane - P.x) * Math.min(1, dt * 11);
-        P.lean = clamp((P.lane - P.x) * 0.34, -0.3, 0.3);
+        P.lean = clamp((P.lane - P.x) * 0.26, -0.20, 0.20); /* FIXED: subtle, can never flip the heading */
         if (S.speed > 19 || S.doubleT > 0) P.ghosts.push({
             x: P.x,
             y: P.y,
@@ -943,7 +942,6 @@
                     continue;
                 }
             } else if (e.type === "train") {
-                /* FIX #6: whoosh once + smoke only while front edge is ahead */
                 if (!e.wooshed && e.z < 2) {
                     e.wooshed = true;
                     AudioSys.whoosh();
@@ -962,7 +960,6 @@
                 continue;
             }
             var len = (e.len != null) ? e.len : 0.8;
-            /* FIX #2: vanish right after the player clears the obstacle */
             if (e.z + len < -0.7) {
                 S.entities.splice(i, 1);
                 continue;
@@ -971,7 +968,6 @@
         for (var j = 0; j < S.entities.length; j++) {
             var o = S.entities[j];
             var len2 = (o.len != null) ? o.len : 0.8;
-            /* FIX #3: "passed" bonus triggers the moment the obstacle clears the player */
             if (!o.passed && o.z + len2 <= 0.0) {
                 o.passed = true;
                 if (o.type === "train") {
@@ -1000,9 +996,7 @@
                     hitObstacle(o);
                     if (S.mode !== "playing") return;
                 }
-            }
-            /* FIX #4: tighter gap collision window */
-            else if (o.type === "gap") {
+            } else if (o.type === "gap") {
                 if (o.z < 0.15 && o.z + len2 > -0.15 && P.y < 0.22) {
                     hitObstacle(o);
                     if (S.mode !== "playing") return;
@@ -1024,7 +1018,7 @@
         updateHUD();
     }
 
-    /* ================= RENDER ================= */
+    /* ==================== RENDER ==================== */
     function drawSky() {
         ctx.drawImage(skyCache, 0, 0, W, horizonY + 4);
         for (var i = 0; i < stars.length; i++) {
@@ -1038,8 +1032,8 @@
             var c = clouds[i2];
             var cy = c.y * H,
                 cw = 130 * c.s,
-                chh = 26 * c.s,
-                px2 = (c.x * (W * 1.3) - W * 0.15);
+                chh = 26 * c.s;
+            var px2 = (c.x * (W * 1.3) - W * 0.15);
             ctx.beginPath();
             ctx.ellipse(px2, cy, cw, chh, 0, 0, TAU);
             ctx.ellipse(px2 + cw * 0.55, cy + 6, cw * 0.55, chh * 0.75, 0, 0, TAU);
@@ -1048,26 +1042,23 @@
         }
     }
 
-    function drawCityLayer(arr, speed, color, baseY) {
-        var off = (S.dist * speed) % cityTotal;
+    function drawCityLayer(arr, color, baseY) {
         for (var i = 0; i < arr.length; i++) {
             var b = arr[i];
-            var sx = b.x - off;
-            if (sx < -280) sx += cityTotal;
-            if (sx > W + 60) continue;
+            if (b.x > W + 60) continue;
             ctx.fillStyle = color;
-            ctx.fillRect(sx, baseY - b.h, b.w, b.h);
+            ctx.fillRect(b.x, baseY - b.h, b.w, b.h);
             if (b.ant) {
-                ctx.fillRect(sx + b.w * 0.5 - 1, baseY - b.h - 18, 2, 18);
+                ctx.fillRect(b.x + b.w * 0.5 - 1, baseY - b.h - 18, 2, 18);
                 if (Math.sin(S.time * 3 + b.x) > 0) {
                     ctx.fillStyle = "#ff4d6d";
-                    ctx.fillRect(sx + b.w * 0.5 - 2, baseY - b.h - 21, 4, 4);
+                    ctx.fillRect(b.x + b.w * 0.5 - 2, baseY - b.h - 21, 4, 4);
                 }
             }
             for (var j = 0; j < b.win.length; j++) {
                 var wn = b.win[j];
                 ctx.fillStyle = wn.warm ? "rgba(255,210,130,0.85)" : "rgba(140,220,255,0.75)";
-                ctx.fillRect(sx + wn.dx, baseY - b.h + wn.dy, 5, 7);
+                ctx.fillRect(b.x + wn.dx, baseY - b.h + wn.dy, 5, 7);
             }
         }
     }
@@ -1111,7 +1102,7 @@
             }
         }
     }
-    /* FIX #7: pit is anchored to the player plane; stripes hidden when far */
+
     function drawPit(e) {
         var z0 = Math.max(e.z, 0.05),
             z1 = Math.min(e.z + e.len, VIEW);
@@ -1143,10 +1134,10 @@
 
     function drawTrack() {
         var y0 = groundYAt(VIEW),
-            y1 = groundY + 4,
-            xL0 = xAt(-1.86, VIEW),
-            xR0 = xAt(1.86, VIEW),
-            xL1 = xAt(-1.86, 0),
+            y1 = groundY + 4;
+        var xL0 = xAt(-1.86, VIEW),
+            xR0 = xAt(1.86, VIEW);
+        var xL1 = xAt(-1.86, 0),
             xR1 = xAt(1.86, 0);
         var g = ctx.createLinearGradient(0, y0, 0, y1);
         g.addColorStop(0, "#2a1a44");
@@ -1159,7 +1150,11 @@
         ctx.lineTo(xL1, y1);
         ctx.closePath();
         ctx.fill();
-        for (var z = 3; z < VIEW; z += 3.4) {
+        /* FIXED: rungs scroll toward the viewer */
+        var rungSpacing = 3.4;
+        var rungOff = S.dist % rungSpacing;
+        for (var z = 3 - rungOff; z < VIEW; z += rungSpacing) {
+            if (z < 0.15) continue;
             var s = scaleAt(z),
                 y = groundYAt(z),
                 w = trackHalfW * 2 * s;
@@ -1167,14 +1162,18 @@
             ctx.fillStyle = "rgba(10,6,20," + (0.55 * clamp(1.3 - z / VIEW, 0.2, 1)).toFixed(3) + ")";
             ctx.fillRect(cx - w / 2, y - hgt / 2, w, hgt);
         }
+        /* FIXED: rail dashes scroll toward the viewer */
+        var dashSpacing = 5.5;
+        var dashOff = S.dist % dashSpacing;
         for (var bi = 0; bi < 2; bi++) {
             var lx = bi === 0 ? -0.5 : 0.5;
-            for (var z2 = 2; z2 < VIEW; z2 += 5.5) {
+            for (var z2 = 2 - dashOff; z2 < VIEW; z2 += dashSpacing) {
+                if (z2 < 0.6) continue;
                 var s1 = scaleAt(z2),
                     s2 = scaleAt(z2 + 2.6);
                 var x1 = xAt(lx, z2),
-                    yA = groundYAt(z2),
-                    x2 = xAt(lx, z2 + 2.6),
+                    yA = groundYAt(z2);
+                var x2 = xAt(lx, z2 + 2.6),
                     yB = groundYAt(z2 + 2.6);
                 ctx.strokeStyle = "rgba(160,150,220," + (0.34 * (1 - z2 / VIEW)).toFixed(3) + ")";
                 ctx.lineWidth = Math.max(1, 3 * s1);
@@ -1218,24 +1217,24 @@
 
     function drawCoin(e) {
         var s = scaleAt(e.z),
-            gy = groundYAt(e.z),
-            bob = Math.sin(e.ph * 3) * 0.07,
-            x = xAt(e.lane, e.z),
+            gy = groundYAt(e.z);
+        var bob = Math.sin(e.ph * 3) * 0.07;
+        var x = xAt(e.lane, e.z),
             y = gy - (e.h + bob) * PXM * s;
         drawShadow(x, gy + 2, 0.24 * PXM * s, 0.22);
-        var r = 0.30 * PXM * s,
-            spin = Math.max(0.18, Math.abs(Math.cos(e.ph * 5.2)));
+        var r = 0.30 * PXM * s;
+        var spin = Math.max(0.18, Math.abs(Math.cos(e.ph * 5.2)));
         ctx.drawImage(SPR.coin, x - r * spin, y - r, r * 2 * spin, r * 2);
     }
 
     function drawPower(e) {
         var s = scaleAt(e.z),
-            gy = groundYAt(e.z),
-            bob = Math.sin(e.ph * 3.1) * 0.12,
-            x = xAt(e.lane, e.z),
+            gy = groundYAt(e.z);
+        var bob = Math.sin(e.ph * 3.1) * 0.12;
+        var x = xAt(e.lane, e.z),
             y = gy - (e.h + bob) * PXM * s;
-        var r = 0.34 * PXM * s,
-            pulse = 1 + 0.12 * Math.sin(e.ph * 6);
+        var r = 0.34 * PXM * s;
+        var pulse = 1 + 0.12 * Math.sin(e.ph * 6);
         drawShadow(x, gy + 2, 0.3 * PXM * s, 0.25);
         ctx.save();
         ctx.shadowColor = e.power === "shield" ? "#4dffe0" : (e.power === "magnet" ? "#7bd8ff" : "#ffe74c");
@@ -1434,92 +1433,172 @@
     function drawTrain(e) {
         var s = scaleAt(e.z),
             gy = groundYAt(e.z);
-        var halfW = trackHalfW * 1.06 * s,
-            hgt = 2.7 * PXM * s;
         var z2 = Math.min(e.z + e.len, VIEW);
         var s2 = scaleAt(z2),
-            gy2 = groundYAt(z2),
-            halfW2 = trackHalfW * 1.06 * s2;
+            gy2 = groundYAt(z2);
+        var halfWLane = 1.72 * 1.06; /* train half-width in lane units (~1.82) */
+        var gapHalfLane = 0.52; /* half width of the safe lane in lane units */
+        var gapLLane = e.safeLane - gapHalfLane,
+            gapRLane = e.safeLane + gapHalfLane;
+        var hgt = 2.7 * PXM * s;
         var hgt2 = 2.7 * PXM * s2;
-        drawShadow(cx, gy + 3, halfW * 1.02, 0.4);
-        ctx.fillStyle = "#241a3a";
-        ctx.beginPath();
-        ctx.moveTo(cx - halfW, gy - hgt);
-        ctx.lineTo(cx + halfW, gy - hgt);
-        ctx.lineTo(cx + halfW2, gy2 - hgt2);
-        ctx.lineTo(cx - halfW2, gy2 - hgt2);
-        ctx.closePath();
-        ctx.fill();
-        var g = ctx.createLinearGradient(0, gy - hgt, 0, gy);
-        g.addColorStop(0, "#43305f");
-        g.addColorStop(1, "#221738");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        rr(cx - halfW, gy - hgt, halfW * 2, hgt, 6 * s);
-        ctx.fill();
-        var ww = halfW * 1.62,
-            wh = hgt * 0.30;
-        var wg = ctx.createLinearGradient(0, gy - hgt * 0.82, 0, gy - hgt * 0.50);
-        wg.addColorStop(0, "#c9f7ff");
-        wg.addColorStop(1, "#2ea8c8");
-        ctx.fillStyle = wg;
-        ctx.beginPath();
-        rr(cx - ww / 2, gy - hgt * 0.82, ww, wh, 4 * s);
-        ctx.fill();
-        ctx.fillStyle = "#221738";
-        for (var i = 1; i < 4; i++) {
-            ctx.fillRect(cx - ww / 2 + ww * i / 4 - 1.5 * s, gy - hgt * 0.82, 3 * s, wh);
+        /* screen-space edges (near face -> rear end) */
+        var xL = xAt(-halfWLane, e.z),
+            xR = xAt(halfWLane, e.z);
+        var xGLI = xAt(gapLLane, e.z),
+            xGIR = xAt(gapRLane, e.z);
+        var xL2 = xAt(-halfWLane, z2),
+            xR2 = xAt(halfWLane, z2);
+        var xGLI2 = xAt(gapLLane, z2),
+            xGIR2 = xAt(gapRLane, z2);
+        /* two solid body segments flanking the safe-lane passage */
+        var segs = [
+            [xL, xGLI, xL2, xGLI2],
+            [xGIR, xR, xGIR2, xR2]
+        ];
+        /* shadow under the body segments (not across the passage) */
+        for (var i = 0; i < 2; i++) {
+            var sx0 = segs[i][0],
+                sx1 = segs[i][1];
+            if (sx1 - sx0 < 8) continue;
+            drawShadow((sx0 + sx1) / 2, gy + 3, (sx1 - sx0) / 2 * 1.06, 0.36);
         }
-        var sh = hgt * 0.12,
-            sy2 = gy - sh;
-        ctx.save();
-        ctx.beginPath();
-        rr(cx - halfW, sy2, halfW * 2, sh, 2 * s);
-        ctx.clip();
-        for (var k = -14; k < 14; k++) {
-            ctx.fillStyle = k % 2 ? "#ffd23d" : "#171027";
+        /* lit path on the ground leading through the passage */
+        if (e.z > 0.05) {
+            var gyRoot = groundYAt(0.05);
+            var gX0a = xAt(gapLLane, 0.05),
+                gX0b = xAt(gapRLane, 0.05);
+            ctx.fillStyle = "rgba(46,255,150,0.10)";
             ctx.beginPath();
-            ctx.moveTo(cx + k * halfW / 7, sy2);
-            ctx.lineTo(cx + k * halfW / 7 + halfW / 7, sy2);
-            ctx.lineTo(cx + k * halfW / 7 + halfW / 7 - sh, sy2 + sh);
-            ctx.lineTo(cx + k * halfW / 7 - sh, sy2 + sh);
+            ctx.moveTo(xGLI, gy);
+            ctx.lineTo(xGIR, gy);
+            ctx.lineTo(gX0b, gyRoot);
+            ctx.lineTo(gX0a, gyRoot);
             ctx.closePath();
             ctx.fill();
         }
-        ctx.restore();
-        ctx.save();
-        ctx.shadowColor = "#ffe9a8";
-        ctx.shadowBlur = 14;
-        ctx.fillStyle = "#ffe9a8";
-        var hl = Math.max(2, hgt * 0.045);
-        ctx.beginPath();
-        ctx.arc(cx - halfW * 0.62, gy - hgt * 0.22, hl, 0, TAU);
-        ctx.arc(cx + halfW * 0.62, gy - hgt * 0.22, hl, 0, TAU);
-        ctx.fill();
-        ctx.restore();
-        var sx = xAt(e.safeLane, Math.max(2, e.z + 2)),
-            sw2 = laneGap * 0.9 * scaleAt(Math.max(2, e.z + 2));
-        var s3 = scaleAt(Math.max(2, e.z + 2)),
-            gy3 = groundYAt(Math.max(2, e.z + 2));
-        var alpha = 0.55 + 0.3 * Math.sin(S.time * 6);
-        ctx.fillStyle = "rgba(46,255,150," + (0.14 * alpha + 0.08).toFixed(3) + ")";
-        ctx.fillRect(sx - sw2 / 2, gy3 - 3.3 * PXM * s3, sw2, 3.3 * PXM * s3);
-        ctx.strokeStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
-        ctx.lineWidth = Math.max(1.5, 2.5 * s3);
-        ctx.strokeRect(sx - sw2 / 2, gy3 - 3.3 * PXM * s3, sw2, 3.3 * PXM * s3);
-        ctx.fillStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
-        for (var m = 0; m < 3; m++) {
-            var cy = gy3 - (1.6 + m * 0.75) * PXM * s3;
-            var ww2 = sw2 * 0.30,
-                hh = 0.3 * PXM * s3;
+        /* roof — two trapezoids, OPEN over the safe lane */
+        var roofGrad = ctx.createLinearGradient(0, gy2 - hgt2, 0, gy - hgt);
+        roofGrad.addColorStop(0, "#1b1330");
+        roofGrad.addColorStop(1, "#372451");
+        ctx.fillStyle = roofGrad;
+        for (var r = 0; r < 2; r++) {
+            var rx0 = segs[r][0],
+                rx1 = segs[r][1],
+                rbx0 = segs[r][2],
+                rbx1 = segs[r][3];
+            if (rx1 - rx0 < 4) continue;
             ctx.beginPath();
-            ctx.moveTo(sx - ww2, cy);
-            ctx.lineTo(sx + ww2, cy);
-            ctx.lineTo(sx, cy + hh);
+            ctx.moveTo(rx0, gy - hgt);
+            ctx.lineTo(rx1, gy - hgt);
+            ctx.lineTo(rbx1, gy2 - hgt2);
+            ctx.lineTo(rbx0, gy2 - hgt2);
             ctx.closePath();
             ctx.fill();
+        }
+        /* front face — two solid segments */
+        for (var j = 0; j < 2; j++) {
+            var fx0 = segs[j][0],
+                fx1 = segs[j][1];
+            if (fx1 - fx0 < 4) continue;
+            var fw = fx1 - fx0;
+            var bodyG = ctx.createLinearGradient(0, gy - hgt, 0, gy);
+            bodyG.addColorStop(0, "#4a3664");
+            bodyG.addColorStop(1, "#1e1530");
+            ctx.fillStyle = bodyG;
+            ctx.beginPath();
+            rr(fx0, gy - hgt, fw, hgt, 6 * s);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(10,6,20,0.6)";
+            ctx.lineWidth = Math.max(1, 2 * s);
+            ctx.beginPath();
+            rr(fx0, gy - hgt, fw, hgt, 6 * s);
+            ctx.stroke();
+            /* window band (inside the segment only) */
+            var inset = Math.min(fw * 0.12, 26 * s);
+            if (fw - 2 * inset > 6) {
+                var bandY = gy - hgt * 0.82,
+                    bandH = hgt * 0.30;
+                var winG = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
+                winG.addColorStop(0, "#c9f7ff");
+                winG.addColorStop(1, "#2ea8c8");
+                ctx.fillStyle = winG;
+                ctx.beginPath();
+                rr(fx0 + inset, bandY, fw - 2 * inset, bandH, 4 * s);
+                ctx.fill();
+                var nDiv = Math.max(1, Math.round((fw - 2 * inset) / (laneGap * 0.42 * s)));
+                ctx.fillStyle = "#221738";
+                for (var d = 1; d < nDiv; d++) {
+                    var dxx = fx0 + inset + (fw - 2 * inset) * d / nDiv;
+                    ctx.fillRect(dxx - 1.5 * s, bandY, 3 * s, bandH);
+                }
+            }
+            /* hazard stripe along the bottom edge of the segment */
+            var sh = hgt * 0.12,
+                sy2 = gy - sh;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(fx0, sy2, fw, sh);
+            ctx.clip();
+            var stripeW = Math.max(6, laneGap * 0.18 * s);
+            var kIdx = 0;
+            for (var kx = fx0 - stripeW * 2; kx < fx1 + stripeW; kx += stripeW * 2) {
+                ctx.fillStyle = (kIdx % 2) ? "#ffd23d" : "#151024";
+                kIdx++;
+                ctx.beginPath();
+                ctx.moveTo(kx, sy2);
+                ctx.lineTo(kx + stripeW, sy2);
+                ctx.lineTo(kx + stripeW - sh * 1.1, sy2 + sh);
+                ctx.lineTo(kx - sh * 1.1, sy2 + sh);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.restore();
+            /* headlight — one per segment */
+            if (fw > 34) {
+                ctx.save();
+                ctx.shadowColor = "#ffe9a8";
+                ctx.shadowBlur = 14;
+                ctx.fillStyle = "#ffe9a8";
+                ctx.beginPath();
+                ctx.arc((fx0 + fx1) / 2, gy - hgt * 0.235, Math.max(2, hgt * 0.045), 0, TAU);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+        /* safe lane passage — holographic marker anchored to THIS train, inside the open gap */
+        var gL = xGLI,
+            gR = xGIR,
+            gapW = gR - gL;
+        if (gapW > 4) {
+            var holoTop = gy - hgt * 0.92,
+                holoBot = gy;
+            var alpha = 0.55 + 0.3 * Math.sin(S.time * 6);
+            var hg = ctx.createLinearGradient(0, holoTop, 0, holoBot);
+            hg.addColorStop(0, "rgba(46,255,150,0.05)");
+            hg.addColorStop(0.72, "rgba(46,255,150,0.20)");
+            hg.addColorStop(1, "rgba(46,255,150,0.34)");
+            ctx.fillStyle = hg;
+            ctx.fillRect(gL, holoTop, gapW, holoBot - holoTop);
+            ctx.strokeStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
+            ctx.lineWidth = Math.max(1.5, 2.5 * s);
+            ctx.strokeRect(gL, holoTop, gapW, holoBot - holoTop);
+            ctx.fillStyle = "rgba(46,255,150," + alpha.toFixed(3) + ")";
+            var nChev = 3;
+            var cw = gapW * 0.28,
+                chH = Math.max(4, hgt * 0.075);
+            for (var m = 0; m < nChev; m++) {
+                var cy = holoTop + (holoBot - holoTop) * (0.20 + m * 0.27);
+                ctx.beginPath();
+                ctx.moveTo(gL + gapW / 2 - cw, cy);
+                ctx.lineTo(gL + gapW / 2 + cw, cy);
+                ctx.lineTo(gL + gapW / 2, cy + chH * 1.6);
+                ctx.closePath();
+                ctx.fill();
+            }
         }
     }
+
 
     function drawEntity(e) {
         switch (e.type) {
@@ -1600,8 +1679,8 @@
         drawLeg(-ch * 0.055, airborne, airborne ? swB * 1.2 : swB, ch, true);
         drawLeg(ch * 0.055, airborne, airborne ? swA * 1.2 : swA, ch, false);
         var tw = ch * 0.34,
-            th = ch * 0.36,
-            torsoY = -legLen - th + 2;
+            th = ch * 0.36;
+        var torsoY = -legLen - th + 2;
         var grad = ctx.createLinearGradient(0, torsoY, 0, torsoY + th);
         grad.addColorStop(0, "#19e0c8");
         grad.addColorStop(1, "#0b7d86");
@@ -1611,8 +1690,8 @@
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fillRect(-tw / 2, torsoY + th * 0.42, tw, Math.max(2, ch * 0.028));
         var bw = tw * 0.74,
-            bh = th * 0.85,
-            bx = -bw / 2,
+            bh = th * 0.85;
+        var bx = -bw / 2,
             by = torsoY + th * 0.10;
         var pg = ctx.createLinearGradient(0, by, 0, by + bh);
         pg.addColorStop(0, "#ff6ea0");
@@ -1810,13 +1889,14 @@
     }
 
     function render() {
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0); /* FIXED: hard-reset so no stray rotate/scale ever skews the heading */
         ctx.fillStyle = "#070417";
         ctx.fillRect(0, 0, W, H);
         ctx.save();
         if (S.shake > 0.15) ctx.translate(rand(-S.shake, S.shake), rand(-S.shake, S.shake) * 0.6);
         drawSky();
-        drawCityLayer(farB, 2.2, "#241743", horizonY + 3);
-        drawCityLayer(midB, 4.6, "#160e2e", horizonY + 4);
+        drawCityLayer(farB, "#241743", horizonY + 3);
+        drawCityLayer(midB, "#160e2e", horizonY + 4);
         drawPoles();
         drawTrack();
         var sorted = S.entities.slice().sort(function(a, b) {
@@ -1829,6 +1909,7 @@
         ctx.restore();
     }
 
+    /* ==================== HUD / FLOW ==================== */
     var lastScore = -1,
         lastCoins = -1,
         lastDist = "";
@@ -1983,7 +2064,6 @@
         if (S.best > 0) menuBestEl.textContent = S.best;
         requestAnimationFrame(loop);
     }
-
     window.addEventListener("resize", resize);
     bindClick("playBtn", startGame);
     bindClick("retryBtn", startGame);
@@ -2044,13 +2124,11 @@
         if (!touchStart) return;
         var t = ev.changedTouches[0];
         var dx = t.clientX - touchStart.x,
-            dy = t.clientY - touchStart.y,
-            dt = Date.now() - touchStart.time;
+            dy = t.clientY - touchStart.y;
+        var dt = Date.now() - touchStart.time;
         touchStart = null;
         if (S.mode !== "playing") {
-            if (dt < 350) {
-                startGame();
-            }
+            if (dt < 350) startGame();
             return;
         }
         var abs = Math.abs(dx) + Math.abs(dy);
