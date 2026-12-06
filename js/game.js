@@ -1633,15 +1633,15 @@
     function drawLeg(hipX, airborne, sw, ch, far) {
         var thighL = ch * 0.22,
             shinL = ch * 0.21;
-        var a1, a2,
+        var a1 = 0,
+            a2 = 0,
             direction = sw < 0 ? -1 : (sw > 0 ? 1 : 0),
-            swing = Math.abs(sw);
+            swing = Math.abs(sw),
+            strideOffset = sw * ch * 0.045,
+            depthScale = 1 + sw * 0.12;
         if (airborne) {
             a1 = direction * (0.6 + swing * 0.45);
             a2 = a1 + direction * (1.5 + swing * 0.2);
-        } else {
-            a1 = sw * 0.6;
-            a2 = a1 + direction * (0.25 + 0.5 * Math.max(0, Math.sin(swing * 1.9)));
         }
         ctx.save();
         ctx.translate(hipX, -ch * 0.40);
@@ -1650,6 +1650,10 @@
         rr(-ch * 0.052, 0, ch * 0.104, thighL, ch * 0.05);
         ctx.fill();
         ctx.translate(0, thighL);
+        if (!airborne) {
+            ctx.translate(0, strideOffset);
+            ctx.scale(depthScale, depthScale);
+        }
         ctx.rotate(a2 - a1);
         ctx.fillStyle = far ? "#14162a" : "#1e2240";
         rr(-ch * 0.047, 0, ch * 0.094, shinL, ch * 0.047);
@@ -1662,10 +1666,15 @@
         ctx.restore();
     }
 
-    function drawArm(side, ang, ch, shoulderY) {
+    function drawArm(side, motion, ch, shoulderY, airborne) {
         ctx.save();
         ctx.translate(side * ch * 0.185, shoulderY + ch * 0.05);
-        ctx.rotate(ang);
+        if (airborne) {
+            ctx.rotate(motion);
+        } else {
+            ctx.translate(0, motion * ch * 0.05);
+            ctx.scale(1 + motion * 0.10, 1 + motion * 0.10);
+        }
         ctx.fillStyle = "#0da598";
         var len = ch * 0.30;
         rr(-ch * 0.045, 0, ch * 0.09, len * 0.72, ch * 0.045);
@@ -1724,8 +1733,8 @@
         ctx.lineTo(bx + bw * 0.86, by + bh * 0.30);
         ctx.stroke();
         ctx.restore();
-        drawArm(-1, airborne ? 2.3 : -swA * 0.75, ch, torsoY);
-        drawArm(1, airborne ? -2.3 : -swB * 0.75, ch, torsoY);
+        drawArm(-1, airborne ? 2.3 : swA, ch, torsoY, airborne);
+        drawArm(1, airborne ? -2.3 : swB, ch, torsoY, airborne);
         var hr = ch * 0.115,
             hy = torsoY - hr * 1.15;
         ctx.fillStyle = "#f2b283";
