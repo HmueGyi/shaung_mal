@@ -1429,7 +1429,9 @@
 
 
     function drawTrain(e) {
+        var zFace = Math.max(e.z, 0.12);
         var z2 = Math.min(e.z + e.len, VIEW);
+        if (z2 <= zFace) return;
         var s2 = scaleAt(z2),
             gy2 = groundYAt(z2);
         var halfWLane = 1.72 * 1.06; /* train half-width in lane units (~1.82) */
@@ -1439,7 +1441,6 @@
         /* front face dissolves as it reaches the camera; roof stays */
         var frontAlpha = clamp((e.z - 0.06) / 0.55, 0, 1);
         var showFace = frontAlpha > 0.01;
-        var zFace = Math.max(e.z, 0.12); /* roof never goes behind the camera plane */
         var sFace = scaleAt(zFace),
             gyFace = groundYAt(zFace);
         var hgtFace = 2.7 * PXM * sFace;
@@ -1452,16 +1453,15 @@
             xR2 = xAt(halfWLane, z2);
         var xGLI2 = xAt(gapLLane, z2),
             xGIR2 = xAt(gapRLane, z2);
-        var segs = [
-            [xL, xGLI, xL2, xGLI2],
-            [xGIR, xR, xGIR2, xR2]
-        ];
-        /* roof — two trapezoids, OPEN over the safe lane */
+        var segs = [];
+        if (e.safeLane > -1) segs.push([xL, xGLI, xL2, xGLI2]);
+        if (e.safeLane < 1) segs.push([xGIR, xR, xGIR2, xR2]);
+        /* roof segments leave the safe lane open */
         var roofGrad = ctx.createLinearGradient(0, gy2 - hgt2, 0, gyFace - hgtFace);
         roofGrad.addColorStop(0, "#1b1330");
         roofGrad.addColorStop(1, "#372451");
         ctx.fillStyle = roofGrad;
-        for (var r = 0; r < 2; r++) {
+        for (var r = 0; r < segs.length; r++) {
             var rx0 = segs[r][0],
                 rx1 = segs[r][1],
                 rbx0 = segs[r][2],
@@ -1486,26 +1486,27 @@
         ctx.save();
         ctx.globalAlpha = frontAlpha;
         /* shadow under the body segments (not across the passage) */
-        for (var i = 0; i < 2; i++) {
+        for (var i = 0; i < segs.length; i++) {
             var sx0 = segs[i][0],
                 sx1 = segs[i][1];
             if (sx1 - sx0 < 8) continue;
             drawShadow((sx0 + sx1) / 2, gyFace + 3, (sx1 - sx0) / 2 * 1.06, 0.36);
         }
-        /* lit path on the ground leading through the passage */
-        var gyRoot = groundYAt(0.05);
-        var gX0a = xAt(gapLLane, 0.05),
-            gX0b = xAt(gapRLane, 0.05);
-        ctx.fillStyle = "rgba(46,255,150,0.10)";
+        /* short ground marker keeps the safe passage readable without covering the track */
+        var guideZ = Math.max(0.05, e.z - Math.min(5, e.z * 0.3));
+        var gyGuide = groundYAt(guideZ);
+        var gX0a = xAt(gapLLane, guideZ),
+            gX0b = xAt(gapRLane, guideZ);
+        ctx.fillStyle = "rgba(46,255,150,0.08)";
         ctx.beginPath();
         ctx.moveTo(xGLI, gyFace);
         ctx.lineTo(xGIR, gyFace);
-        ctx.lineTo(gX0b, gyRoot);
-        ctx.lineTo(gX0a, gyRoot);
+        ctx.lineTo(gX0b, gyGuide);
+        ctx.lineTo(gX0a, gyGuide);
         ctx.closePath();
         ctx.fill();
         /* face segments */
-        for (var j = 0; j < 2; j++) {
+        for (var j = 0; j < segs.length; j++) {
             var fx0 = segs[j][0],
                 fx1 = segs[j][1];
             if (fx1 - fx0 < 4) continue;
@@ -1637,8 +1638,8 @@
             a2 = 0,
             direction = sw < 0 ? -1 : (sw > 0 ? 1 : 0),
             swing = Math.abs(sw),
-            strideOffset = sw * ch * 0.045,
-            depthScale = 1 + sw * 0.12;
+            strideOffset = sw * ch * 0.08,
+            depthScale = 1 + sw * 0.14;
         if (airborne) {
             a1 = direction * (0.6 + swing * 0.45);
             a2 = a1 + direction * (1.5 + swing * 0.2);
@@ -1672,8 +1673,8 @@
         if (airborne) {
             ctx.rotate(motion);
         } else {
-            ctx.translate(0, motion * ch * 0.05);
-            ctx.scale(1 + motion * 0.10, 1 + motion * 0.10);
+            ctx.translate(0, motion * ch * 0.08);
+            ctx.scale(1 + motion * 0.12, 1 + motion * 0.12);
         }
         ctx.fillStyle = "#0da598";
         var len = ch * 0.30;
