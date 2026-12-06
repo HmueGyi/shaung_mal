@@ -286,7 +286,6 @@
         sliding: false,
         slideT: 0,
         runPhase: 0,
-        lean: 0,
         ghosts: [],
         alive: true
     };
@@ -317,7 +316,6 @@
         P.sliding = false;
         P.slideT = 0;
         P.runPhase = 0;
-        P.lean = 0;
         P.ghosts = [];
         P.alive = true;
     }
@@ -908,7 +906,6 @@
             }
         }
         P.x += (P.lane - P.x) * Math.min(1, dt * 11);
-        P.lean = clamp((P.lane - P.x) * 0.26, -0.20, 0.20); /* FIXED: subtle, can never flip the heading */
         if (S.speed > 19 || S.doubleT > 0) P.ghosts.push({
             x: P.x,
             y: P.y,
@@ -1636,13 +1633,15 @@
     function drawLeg(hipX, airborne, sw, ch, far) {
         var thighL = ch * 0.22,
             shinL = ch * 0.21;
-        var a1, a2;
+        var a1, a2,
+            direction = sw < 0 ? -1 : (sw > 0 ? 1 : 0),
+            swing = Math.abs(sw);
         if (airborne) {
-            a1 = sw > 0 ? 1.05 : 0.6;
-            a2 = a1 + (sw > 0 ? 1.7 : 1.5);
+            a1 = direction * (0.6 + swing * 0.45);
+            a2 = a1 + direction * (1.5 + swing * 0.2);
         } else {
             a1 = sw * 0.6;
-            a2 = a1 + 0.25 + 0.5 * Math.max(0, Math.sin(sw * 1.9));
+            a2 = a1 + direction * (0.25 + 0.5 * Math.max(0, Math.sin(swing * 1.9)));
         }
         ctx.save();
         ctx.translate(hipX, -ch * 0.40);
@@ -1813,11 +1812,8 @@
         }
         var ch = 1.86 * PXM;
         var airborne = P.y > 0.02;
-        var stretch = 1 + Math.min(0.15, (S.speed - 13) * 0.008);
         ctx.save();
         ctx.translate(px, footY - jumpPx);
-        ctx.rotate(P.lean);
-        ctx.scale(1, stretch);
         drawChar(ch, P.runPhase, airborne, P.sliding);
         ctx.restore();
     }
@@ -2114,8 +2110,13 @@
         }
     });
     var shell = document.getElementById("shell");
+    var touchBtnsEl = document.getElementById("touchBtns");
     var touchStart = null;
     shell.addEventListener("touchstart", function(ev) {
+        if (touchBtnsEl.contains(ev.target)) {
+            touchStart = null;
+            return;
+        }
         var t = ev.changedTouches[0];
         touchStart = {
             x: t.clientX,
@@ -2132,6 +2133,10 @@
     });
     shell.addEventListener("touchend", function(ev) {
         if (!touchStart) return;
+        if (touchBtnsEl.contains(ev.target)) {
+            touchStart = null;
+            return;
+        }
         var t = ev.changedTouches[0];
         var dx = t.clientX - touchStart.x,
             dy = t.clientY - touchStart.y;
