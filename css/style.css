@@ -155,10 +155,18 @@ body {
 }
 
 #distVal {
-    margin-top: 2px;
-    font: 700 11px 'Orbitron';
-    color: #9fb0d8;
-    letter-spacing: .14em
+    display: inline-block;
+    margin-top: 4px;
+    padding: 3px 9px;
+    border: 1px solid rgba(77, 255, 224, .6);
+    border-radius: 999px;
+    background: rgba(7, 4, 23, .88);
+    font: 700 13px/1.2 'Orbitron';
+    color: #4dffe0;
+    letter-spacing: .04em;
+    text-shadow: 0 0 8px rgba(25, 240, 230, .65), 0 1px 3px rgba(0, 0, 0, .85);
+    box-shadow: 0 0 12px rgba(25, 240, 230, .2);
+    white-space: nowrap
 }
 
 #coinBox {
@@ -586,6 +594,35 @@ body {
 @media (pointer:coarse) {
     #touchBtns {
         display: flex
+    }
+}
+
+@media (max-width:360px) {
+    #hud {
+        gap: 6px;
+        padding: 8px 8px 0
+    }
+    .hud-left {
+        min-width: 46px
+    }
+    #pauseBtn {
+        width: 40px;
+        height: 40px;
+        font-size: 14px
+    }
+    #coinBox {
+        min-width: 58px;
+        gap: 6px;
+        padding: 7px 8px
+    }
+    .coin-dot {
+        width: 14px;
+        height: 14px
+    }
+    .badge {
+        min-width: 72px;
+        gap: 5px;
+        padding: 4px 6px
     }
 }
 

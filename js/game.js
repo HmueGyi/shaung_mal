@@ -1100,6 +1100,23 @@
         }
     }
 
+    function drawPitEdge(z) {
+        if (z <= 0.05 || z >= 55) return;
+        var scale = scaleAt(z),
+            edgeY = groundYAt(z),
+            edgeHalfWidth = trackHalfW * 1.86 * scale,
+            edgeHeight = Math.max(2, 0.10 * PXM * scale),
+            stripeHeight = Math.max(2, 0.06 * PXM * scale);
+        ctx.fillStyle = "rgba(255,60,80,0.85)";
+        ctx.fillRect(cx - edgeHalfWidth, edgeY - edgeHeight, edgeHalfWidth * 2, edgeHeight);
+        var stripes = 10,
+            stripeWidth = edgeHalfWidth * 2 / stripes;
+        for (var i = 0; i < stripes; i++) {
+            ctx.fillStyle = i % 2 ? "#151024" : "#ffd23d";
+            ctx.fillRect(cx - edgeHalfWidth + i * stripeWidth, edgeY - edgeHeight - stripeHeight, stripeWidth * 0.6, stripeHeight);
+        }
+    }
+
     function drawPit(e) {
         var z0 = Math.max(e.z, 0.05),
             z1 = Math.min(e.z + e.len, VIEW);
@@ -1116,17 +1133,8 @@
         ctx.lineTo(cx - w1, y1);
         ctx.closePath();
         ctx.fill();
-        if (z0 < 55) {
-            ctx.fillStyle = "rgba(255,60,80,0.85)";
-            var hgt = Math.max(2, 0.10 * PXM * scaleAt(z0));
-            ctx.fillRect(cx - trackHalfW * 1.86 * scaleAt(z0), y1 - hgt, trackHalfW * 2 * 1.86 * scaleAt(z0), hgt);
-            var stripes = 10,
-                sw = (trackHalfW * 2 * 1.86 * scaleAt(z0)) / stripes;
-            for (var i = 0; i < stripes; i++) {
-                ctx.fillStyle = i % 2 ? "#151024" : "#ffd23d";
-                ctx.fillRect(cx - trackHalfW * 1.86 * scaleAt(z0) + i * sw, y1 - hgt - Math.max(2, 0.06 * PXM * scaleAt(z0)), sw * 0.6, Math.max(2, 0.06 * PXM * scaleAt(z0)));
-            }
-        }
+        drawPitEdge(e.z);
+        drawPitEdge(e.z + e.len);
     }
 
     function drawTrack() {
